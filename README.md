@@ -3,13 +3,13 @@
 A real-time satellite tracker and local-network dashboard for a **physical GEODNET / HYFIX
 MobileCM GNSS base station** (model `MCMv3`, Triple-Band, UM980 receiver).
 
-Runs **100% locally**: no cloud APIs required, no external internet, no third-party auth tokens.
+Runs locally against the station on your LAN and needs no credentials for
+hardware/stream status. Per-satellite data is not exposed by the device
+firmware, so the skyplot needs the optional GEODNET cloud source below.
 
 ```
 node server.js          # -> http://127.0.0.1:3000
 ```
-
----
 
 ## What it does
 
@@ -21,8 +21,6 @@ node server.js          # -> http://127.0.0.1:3000
   BeiDou amber) and scales each dot's pixel diameter by live SNR.
 - Refreshes every 4 s and animates marker movement without a page reload.
 
----
-
 ## Configuration (all optional, all env vars)
 
 | Variable | Default | Purpose |
@@ -33,12 +31,10 @@ node server.js          # -> http://127.0.0.1:3000
 | `MINER_KEY` | *(device SN)* | Miner Key for the device web login |
 | `GEODNET_APP_ID` | *(unset)* | GEODNET tenant app id (see below) |
 | `GEODNET_APP_KEY` | *(unset)* | GEODNET tenant app key (see below) |
-| `GEODNET_MOUNTPOINT` | *(unset)* | Station mountpoint, e.g. `C82E1891C0A9` |
+| `GEODNET_MOUNTPOINT` | *(unset)* | Station mountpoint, e.g. `<device serial>` |
 | `GEODNET_API_BASE` | `https://rtk.geodnet.com/api/v3` | GEODNET API base (override for testing) |
 
-Nothing is hard-coded. The app runs with zero GEODNET credentials.
-
----
+The app runs with zero GEODNET credentials.
 
 ## The device API (discovered on this hardware)
 
@@ -56,7 +52,7 @@ GET  /admin/config/mi (with cookie)              -> {"key":"<miner key>"}
 { "role":"0", "wifiStrength":"-47", "nsStatus":"TRANSMITTING",
   "upDateRate":"1307.58", "gnssDataRate":"1127.92", "ts":"2026-10-24 04:12:35",
   "uptime":"7.29(days)", "fwVer":"MCMv3-2.2.1@20250711", "hwVer":"MCMv3",
-  "sn":"C82E1891C0A9", "gnss":"Triple-Band",
+  "sn":"<device serial>", "gnss":"Triple-Band",
   "gnssVer":"UM980R4.10Build13375@24/03/26" }
 ```
 
@@ -80,8 +76,6 @@ This firmware revision exposes **hardware and stream status but no per-satellite
 The WebSocket `/mcmWS` only carries OTA progress messages, and there is no local RTCM/NTRIP
 server on the device (full 1–65535 TCP and UDP scans found only port 80). Per-satellite data
 therefore comes from the GEODNET cloud API when credentials are supplied.
-
----
 
 ## GEODNET cloud source (optional)
 
@@ -114,8 +108,6 @@ endpoints; the `station/info` endpoint uses a different tenant key, so
 `GEODNET_APP_ID` / `GEODNET_APP_KEY` must be requested from GEODNET for satellite data.
 Until then the app still reports live hardware status and shows an empty skyplot.
 
----
-
 ## API
 
 ### `GET /api/live-telemetry`
@@ -124,7 +116,7 @@ Until then the app still reports live hardware status and shows an empty skyplot
 {
   "ok": true, "status": "ONLINE", "connected": true,
   "source_endpoint": "devStatus",
-  "hardware": { "serial_number":"C82E1891C0A9", "uptime":"7.29(days)",
+  "hardware": { "serial_number":"<device serial>", "uptime":"7.29(days)",
                 "software_version":"MCMv3-2.2.1@20250711", "model":"MCMv3",
                 "gnss_receiver":"UM980R4.10Build13375@24/03/26",
                 "gnss_band":"Triple-Band", "status_raw":"TRANSMITTING" },
@@ -144,8 +136,6 @@ Offline (device unreachable) returns HTTP 200 with
 |---|---|
 | `GET /api/station-info` | GEODNET station metadata + per-satellite SNR (cloud) |
 | `GET /api/health` | Which endpoint is winning + reachability + cloud config state |
-
----
 
 ## Files
 
