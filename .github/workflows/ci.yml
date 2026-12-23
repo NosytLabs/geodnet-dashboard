@@ -27,7 +27,7 @@ jobs:
       - name: Syntax-check server and public scripts
         run: |
           node --check server.js
-          for f in public/*.js; do [ -e "$f" ] && node --check "$f"; done
+          for f in public/*.js; do if [ -e "$f" ]; then node --check "$f"; fi; done
       - name: Boot smoke test
         run: |
           PORT=3100 timeout 8 node server.js & pid=$!
